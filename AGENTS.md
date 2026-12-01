@@ -9,7 +9,7 @@
 
 ## Rules
 
-- **Main only**: commit + push to main, no PRs.
+- **Merge to main**: no PRs, never commit on `main` itself: branch in a worktree `../real-life-soundboard-<name>`, commit there, then in the main checkout `git pull --ff-only && git merge --no-ff <branch> && git push`.
 - **Versions**:
   - Android: automatic, `versionCode` = git commit count, `versionName` = `v<count>`. Don't set them by hand.
   - Firmware: bump `version` in `nrf52/Cargo.toml` (or `esp32/Cargo.toml`) with every change.
