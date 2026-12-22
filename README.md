@@ -203,15 +203,15 @@ correctly, without diodes. Button `n` sends index `n - 1`, laid out as in
 
 | Signal   | XIAO pin | nRF pin | Firmware setup                     |
 |----------|----------|---------|------------------------------------|
-| Button 1 | D0       | P0.02   | input, internal pull-up            |
-| Button 2 | D1       | P0.03   | input, internal pull-up            |
-| Button 3 | D2       | P0.28   | input, internal pull-up            |
-| Button 4 | D3       | P0.29   | input, internal pull-up            |
-| Button 5 | D4       | P0.04   | input, internal pull-up            |
-| Button 6 | D5       | P0.05   | input, internal pull-up            |
-| Button 7 | D7       | P1.12   | input, internal pull-up            |
-| Button 8 | D8       | P1.13   | input, internal pull-up            |
-| Button 9 | D9       | P1.14   | input, internal pull-up            |
+| Button 1 | D9       | P1.14   | input, internal pull-up            |
+| Button 2 | D3       | P0.29   | input, internal pull-up            |
+| Button 3 | D0       | P0.02   | input, internal pull-up            |
+| Button 4 | D7       | P1.12   | input, internal pull-up            |
+| Button 5 | D5       | P0.05   | input, internal pull-up            |
+| Button 6 | D2       | P0.28   | input, internal pull-up            |
+| Button 7 | D8       | P1.13   | input, internal pull-up            |
+| Button 8 | D4       | P0.04   | input, internal pull-up            |
+| Button 9 | D1       | P0.03   | input, internal pull-up            |
 | LED+     | D6       | P1.11   | push-pull output, through the resistor |
 
 D10 (P1.15) is free.
