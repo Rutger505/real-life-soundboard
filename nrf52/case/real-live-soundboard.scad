@@ -11,7 +11,7 @@ $fa = 2; $fs = 0.4;
 part = "assembly";      // [assembly, open, tray, lid, plate, print]
 
 /* [Measured components] */
-bat   = [43,  25,   8.5];     // the ESP32 build's LiPo
+bat   = [43,  25,   8.5];     // 500 mAh LiPo
 bat_room = [1, 3];            // so the cell and its leads are not squeezed
 bat_lead_gap = 10;            // the front rib starts this far from the left wall: leads exit at the switch end
 xiao  = [21,  17.8, 1.0];     // XIAO nRF52840 PCB; USB-C on a 17.8 mm end. Datasheet values, measure the board
@@ -37,7 +37,7 @@ btn_act_h = 4.6;              // base to actuator top
 btn_leg   = 2.2;              // base to leg tips: about 1 mm under the plate
 
 /* [Shell] */
-// Half the ESP32 case's tolerances, like the blinds remote: those printed too loose.
+// Half the first case's tolerances, like the blinds remote: those printed too loose.
 wall      = 1.6;
 floor_t   = 1.2;
 top_t     = 1.6;

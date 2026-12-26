@@ -1,6 +1,4 @@
-# Rust / ESP-IDF
-esp32/target/
-esp32/.embuild/
+# Rust
 nrf52/target/
 elf2uf2/target/
 
