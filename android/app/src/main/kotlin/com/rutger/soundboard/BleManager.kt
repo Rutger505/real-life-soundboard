@@ -48,6 +48,9 @@ class BleManager(
     private companion object {
         const val FIRST_RECONNECT_DELAY_MS = 5_000L
         const val BACKOFF_RECONNECT_DELAY_MS = 10_000L
+
+        /** As long as the board advertises fast after a drop (FAST_ADV_FOR in ble.rs). */
+        const val FAST_SCAN_MS = 30_000L
     }
 
     private val bluetoothManager =
@@ -55,11 +58,14 @@ class BleManager(
     private val bluetoothAdapter: BluetoothAdapter? get() = bluetoothManager.adapter
     private var bluetoothGatt: BluetoothGatt? = null
     private var scanning = false
+    private var fastScan = false
     private val handler = Handler(Looper.getMainLooper())
+    private val slowDownScan = Runnable {
+        stopScan()
+        beginScan(fast = false)
+    }
 
-    // Reconnect backoff: the first scan after a drop is quick; if the ESP32
-    // stays away we back off and keep scanning at a low-power cadence so we
-    // don't drain the battery hunting for a device that's simply switched off.
+    /** Retries since the last working connection, 0 = none yet. */
     private var reconnectAttempts = 0
 
     // Android runs one GATT operation at a time, so subscriptions and reads
@@ -105,6 +111,7 @@ class BleManager(
 
         override fun onScanFailed(errorCode: Int) {
             AppLog.e(TAG, "Scan failed: $errorCode")
+            handler.removeCallbacks(slowDownScan)
             scanning = false
             scheduleReconnect()
         }
@@ -306,32 +313,41 @@ class BleManager(
         gattOpInFlight = null
     }
 
-    fun startScan() {
+    /** The user is waiting for the board: scan fast again, also when a slow scan already runs. */
+    fun scanNow() {
+        if (scanning && !fastScan) stopScan()
+        reconnectAttempts = 0
+        startScan()
+    }
+
+    // A scan runs until the board shows up, which can take days, so the fast mode
+    // is limited in time. Repeated failures skip it.
+    private fun startScan() {
+        if (scanning || bluetoothGatt != null) return
+        beginScan(fast = reconnectAttempts <= 1)
+        if (scanning && fastScan) handler.postDelayed(slowDownScan, FAST_SCAN_MS)
+    }
+
+    private fun beginScan(fast: Boolean) {
         if (!hasBlePermissions(context)) {
             AppLog.e(TAG, "Missing BLE permissions")
             return
         }
-        if (scanning || bluetoothGatt != null) return
         val scanner = bluetoothAdapter?.bluetoothLeScanner ?: return
         val filter = ScanFilter.Builder()
             .setServiceUuid(android.os.ParcelUuid(SERVICE_UUID))
             .build()
-        // First attempt scans aggressively for a fast reconnect; after that we
-        // drop to LOW_POWER, which is far gentler on the battery while waiting.
-        val scanMode = if (reconnectAttempts == 0) {
-            ScanSettings.SCAN_MODE_LOW_LATENCY
-        } else {
-            ScanSettings.SCAN_MODE_LOW_POWER
-        }
         val settings = ScanSettings.Builder()
-            .setScanMode(scanMode)
+            .setScanMode(if (fast) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_LOW_POWER)
             .build()
         scanning = true
+        fastScan = fast
         scanner.startScan(listOf(filter), settings, scanCallback)
-        AppLog.i(TAG, "BLE scan started")
+        AppLog.i(TAG, "BLE scan started (${if (fast) "fast" else "low power"})")
     }
 
-    fun stopScan() {
+    private fun stopScan() {
+        handler.removeCallbacks(slowDownScan)
         if (!scanning) return
         scanning = false
         try {
@@ -370,7 +386,6 @@ class BleManager(
     }
 
     private fun scheduleReconnect() {
-        // 5s for the first retry, then back off to a steady 10s low-power cadence.
         val delayMs = if (reconnectAttempts == 0) FIRST_RECONNECT_DELAY_MS else BACKOFF_RECONNECT_DELAY_MS
         reconnectAttempts++
         handler.postDelayed({
