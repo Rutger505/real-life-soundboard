@@ -5,7 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
-import android.util.Log
+
+private const val TAG = "AudioPlayer"
 
 /**
  * Low-latency player for the soundboard.
@@ -47,7 +48,7 @@ class AudioPlayer {
             val slot = Slot(mp, ready = false)
             mp.setOnPreparedListener { slot.ready = true }
             mp.setOnErrorListener { player, what, extra ->
-                Log.e("AudioPlayer", "MediaPlayer error slot $index: $what/$extra")
+                AppLog.e(TAG, "MediaPlayer error slot $index: $what/$extra")
                 slot.ready = false
                 onPlaybackFinished(player)
                 true
@@ -57,7 +58,7 @@ class AudioPlayer {
             mp.prepareAsync() // non-blocking; readiness flips in the listener
             slots[index] = slot
         } catch (e: Exception) {
-            Log.e("AudioPlayer", "Failed to preload slot $index", e)
+            AppLog.e(TAG, "Failed to preload slot $index", e)
         }
     }
 
@@ -91,7 +92,7 @@ class AudioPlayer {
     fun play(index: Int) {
         val slot = slots[index]
         if (slot == null || !slot.ready) {
-            Log.w("AudioPlayer", "Slot $index not ready")
+            AppLog.w(TAG, "Slot $index not ready")
             return
         }
         // Force the media stream to max volume before playing, so the sound
@@ -105,6 +106,7 @@ class AudioPlayer {
         slot.player.start()
         current = slot.player
         SoundboardState.playingButton.value = index
+        AppLog.d(TAG, "Playing slot $index")
     }
 
     /**
@@ -126,7 +128,7 @@ class AudioPlayer {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, max, 0)
             }
         } catch (e: Exception) {
-            Log.w("AudioPlayer", "Failed to set media volume to max", e)
+            AppLog.w(TAG, "Failed to set media volume to max", e)
         }
     }
 
@@ -150,7 +152,7 @@ class AudioPlayer {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.setStreamVolume(AudioManager.STREAM_MUSIC, prev, 0)
         } catch (e: Exception) {
-            Log.w("AudioPlayer", "Failed to restore media volume", e)
+            AppLog.w(TAG, "Failed to restore media volume", e)
         }
     }
 
