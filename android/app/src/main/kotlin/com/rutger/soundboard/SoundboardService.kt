@@ -57,8 +57,8 @@ class SoundboardService : Service() {
         bleManager = BleManager(
             context = this,
             onButtonPressed = { index ->
-                countPress()
                 onButtonPressed(index)
+                countPress()
             },
             onConnectionStateChanged = { connected ->
                 AppLog.i(TAG, "Connected: $connected")
@@ -76,7 +76,7 @@ class SoundboardService : Service() {
                 scheduleBatteryCommit()
             },
         )
-        bleManager.startScan()
+        bleManager.scanNow()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -88,7 +88,7 @@ class SoundboardService : Service() {
             ACTION_STOP -> audioPlayer.stop()
             ACTION_RELOAD -> reloadSlots()
             // Opening the app lands here, so it doubles as a manual retry.
-            null -> bleManager.startScan()
+            null -> bleManager.scanNow()
         }
         // Restart if killed by the system so the connection self-heals.
         return START_STICKY
@@ -96,12 +96,12 @@ class SoundboardService : Service() {
 
     private fun onButtonPressed(index: Int) {
         if (index !in BUTTON_IDS) return
+        // First, so nothing below delays the sound.
+        audioPlayer.play(index)
         SoundboardState.lastButton.value = index
         SoundboardState.lastPressAt.value = SystemClock.elapsedRealtime()
         SoundboardState.activeButton.value = index
         updateNotification()
-
-        audioPlayer.play(index)
 
         // Clear the transient "active" highlight after a short delay.
         handler.postDelayed({
