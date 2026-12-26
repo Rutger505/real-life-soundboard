@@ -3,8 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// No tags, so this stays a plain hash.
 val gitDescribe = providers.exec {
-    commandLine("git", "describe", "--always", "--dirty")
+    commandLine("git", "describe", "--always", "--dirty", "--exclude=*")
 }.standardOutput.asText.get().trim()
 
 // Every commit is a new versionCode, so the in-app updater sees each published build as newer.
