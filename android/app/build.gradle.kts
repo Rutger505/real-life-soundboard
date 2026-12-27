@@ -19,7 +19,9 @@ val updateUrlOverride = providers.environmentVariable("SOUNDBOARD_UPDATE_URL").o
 
 android {
     namespace = "com.rutger.soundboard"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.rutger.soundboard"
@@ -64,6 +66,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime)
     debugImplementation(libs.androidx.ui.tooling)
