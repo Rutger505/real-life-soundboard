@@ -193,8 +193,8 @@ for p in tray lid plate; do openscad -o ~/Temporary/$p.stl -D "part=\"$p\"" real
 
 ## Android app
 
-Requires JDK 17 and Android SDK 35 (`platforms;android-35`, `build-tools;35.0.0`).
-Android Studio is optional — the Gradle wrapper (Gradle 9.5) is enough on a headless
+Requires JDK 17 and Android SDK 37.1 (`platforms;android-37.1`).
+Android Studio is optional — the Gradle wrapper (Gradle 9.8) is enough on a headless
 machine, it just needs `local.properties` pointing at the SDK:
 
 ```bash
