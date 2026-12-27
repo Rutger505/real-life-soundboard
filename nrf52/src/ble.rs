@@ -1,6 +1,6 @@
 //! BLE: GATT server, advertising and everything sent to the phone.
 //!
-//! Same services and UUIDs as the ESP32 firmware:
+//! Services, documented in the README ("BLE protocol"):
 //! - Soundboard service: Button (1 byte, read/notify) and Battery (raw)
 //!   (3 bytes, read/notify).
 //! - Battery Service 0x180F: Battery Level 0x2A19 (read/notify).

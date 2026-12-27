@@ -6,6 +6,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "Battery"
 
@@ -14,8 +17,8 @@ const val LOW_BATTERY_PERCENT = 15
 
 /**
  * A jump up of this many points between two samples means the battery was
- * charged. The ESP32 firmware can't report charging, and normal reading noise is
- * only a few %.
+ * charged. Works without the board reporting it; normal reading noise is only a
+ * few %.
  */
 private const val CHARGE_JUMP_PERCENT = 10
 
@@ -31,7 +34,7 @@ private const val HOUR_MS = 60 * 60 * 1000.0
 /** The soundboard's LiPo cell. */
 const val BATTERY_CAPACITY_MAH = 500
 
-/** Charging state byte of Battery (raw). The ESP32 always sends 0; the nRF52 reads its charger. */
+/** Charging state byte of Battery (raw). 0 comes from boards that cannot tell. */
 fun chargingLabel(state: Int): String = when (state) {
     0 -> "unknown"
     1 -> "charging"
@@ -39,7 +42,7 @@ fun chargingLabel(state: Int): String = when (state) {
     else -> "unknown ($state)"
 }
 
-/** The latest battery values from the ESP32. [millivolts] is null if Battery (raw) is missing. */
+/** The latest battery values from the board. [millivolts] is null if Battery (raw) is missing. */
 data class BatteryReading(
     val percent: Int,
     val millivolts: Int?,
@@ -122,11 +125,24 @@ fun computeBatteryStats(session: BatterySession): BatteryStats {
     )
 }
 
-/** Persists the [BatterySession] in a small JSON file, so it survives app and service restarts. */
+/**
+ * Persists the [BatterySession] in a JSON file, so it survives app and service restarts.
+ * Every save rewrites the whole file, so all file access runs on one background thread.
+ */
 class BatteryHistory(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "battery_history.json"))
 
-    fun load(): BatterySession = try {
+    /** Blocks until pending saves are written, so it returns the latest session. */
+    fun load(): BatterySession = io.submit(Callable { read() }).get()
+
+    /** Returns at once. Saves that come in before the write starts collapse into one. */
+    fun save(session: BatterySession) {
+        if (pending.getAndSet(session) == null) {
+            io.execute { pending.getAndSet(null)?.let(::write) }
+        }
+    }
+
+    private fun read(): BatterySession = try {
         val json = JSONObject(String(file.readFully(), Charsets.UTF_8))
         val arr = json.getJSONArray("samples")
         val samples = (0 until arr.length()).map { i ->
@@ -149,7 +165,7 @@ class BatteryHistory(context: Context) {
         BatterySession()
     }
 
-    fun save(session: BatterySession) {
+    private fun write(session: BatterySession) {
         val samples = JSONArray()
         for (s in session.samples) {
             samples.put(JSONArray().put(s.timeMs).put(s.percent).put(s.millivolts ?: JSONObject.NULL))
@@ -171,5 +187,10 @@ class BatteryHistory(context: Context) {
             AppLog.e(TAG, "Could not write battery history", e)
             file.failWrite(out)
         }
+    }
+
+    private companion object {
+        val io = Executors.newSingleThreadExecutor { Thread(it, "soundboard-battery").apply { isDaemon = true } }
+        val pending = AtomicReference<BatterySession?>()
     }
 }

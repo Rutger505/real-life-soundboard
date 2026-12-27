@@ -3,8 +3,7 @@
 //! Nine buttons + a status LED. A press flashes the LED and sends the
 //! button index (0..=8) as a one-byte BLE notification to the paired phone.
 //! The battery level is measured through the XIAO's own divider and served
-//! over BLE too. GATT layout and UUIDs match the ESP32 firmware, so the
-//! Android app works with either.
+//! over BLE too.
 //!
 //! Stack: Embassy (async executor + HAL), Nordic's SoftDevice Controller
 //! (`nrf-sdc`, the BLE link layer) and TrouBLE (`trouble-host`, the host).
